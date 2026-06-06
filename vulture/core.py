@@ -234,6 +234,7 @@ class Vulture(ast.NodeVisitor):
 
         self._class_method_names: dict[str, frozenset[str]] = {}
         self._class_parents: dict[str, list[str]] = {}
+        self._class_attr_parents: dict[str, list[tuple[str, str]]] = {}
         self._import_from_map: defaultdict[str, list[tuple[str, str]]] = (
             defaultdict(list)
         )
@@ -626,6 +627,12 @@ class Vulture(ast.NodeVisitor):
             if name in self._class_method_names:
                 result |= self._class_method_names[name]
                 to_visit.extend(self._class_parents.get(name, []))
+                result |= frozenset(
+                    chain.from_iterable(
+                        self._get_attr_base_methods(m, c)
+                        for m, c in self._class_attr_parents.get(name, [])
+                    )
+                )
             elif name in self._import_from_map:
                 last_exc: Exception | None = None
                 last_module = last_class = ""
@@ -714,6 +721,7 @@ class Vulture(ast.NodeVisitor):
         ]
         self._class_method_names[node.name] = class_own_method_names
         self._class_parents[node.name] = base_names
+        self._class_attr_parents[node.name] = attr_bases
 
         child_body_funcdefs = frozenset(
             elem
