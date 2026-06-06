@@ -467,6 +467,30 @@ class MyParser(parser.HTMLParser):
     check(v.unused_methods, [])
 
 
+def test_overridden_method_through_attr_base_intermediate_class_not_unused(v):
+    """Overriding a method through an intermediate class whose own base is
+    specified as an attr-style import (``import mod; class Parent(mod.Base)``)
+    should not be reported as unused.
+
+    Regression: _class_parents did not store attr_bases, so the recursive
+    traversal in _get_base_class_methods could not follow the grandparent chain
+    and missed grandparent methods when checking for overrides in Child.
+    """
+    v.scan(
+        """\
+import ast
+
+class Parent(ast.NodeVisitor):
+    pass
+
+class Child(Parent):
+    def visit(self, node):
+        pass
+"""
+    )
+    check(v.unused_methods, [])
+
+
 def test_method1(v):
     v.scan(
         """\
